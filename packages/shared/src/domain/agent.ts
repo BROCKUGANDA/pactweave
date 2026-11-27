@@ -55,6 +55,8 @@ export interface ReputationEvent {
   readonly sourceEvidenceId?: string;
   readonly sourceAgreementId?: string;
   readonly sourceHspFlowId?: string;
+  /** Counterparty for circularity analysis (address), where applicable. */
+  readonly counterpartyAddress?: string;
   readonly createdAt: string;
 }
 
