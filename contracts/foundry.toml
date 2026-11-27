@@ -1,0 +1,22 @@
+[profile.default]
+src = "src"
+out = "out"
+libs = ["lib"]
+solc_version = "0.8.24"
+optimizer = true
+optimizer_runs = 200
+via_ir = true
+remappings = [
+  "@openzeppelin/contracts=lib/openzeppelin-contracts/contracts",
+]
+
+[profile.default.fuzz]
+runs = 256
+
+[profile.default.invariant]
+runs = 64
+depth = 16
+
+[rpc_endpoints]
+hsk_testnet = "https://testnet.hsk.xyz"
+hsk_mainnet = "https://mainnet.hsk.xyz"

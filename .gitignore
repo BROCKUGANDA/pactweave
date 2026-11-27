@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+out/
+.next/
+coverage/
+*.tsbuildinfo
+.env
+.env.local
+.env.*.local
+contracts/cache/
+contracts/out/
+contracts/broadcast/
+contracts/lib/
+infra/volumes/
+*.log
+.DS_Store
