@@ -1,0 +1,27 @@
+# Pactweave local infrastructure.
+# PostgreSQL = authoritative application DB. Redis = cache/rate-limit/locks/queue.
+# NOTE: HSP and HSK Chain are external services — never containerized here.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: pactweave
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: pactweave
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./volumes/pg:/var/lib/postgresql/data
+      - ./sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pactweave"]
+      interval: 5s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./volumes/redis:/data
