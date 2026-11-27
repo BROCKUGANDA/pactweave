@@ -50,7 +50,21 @@ and tested — the moment the IP is allowlisted and the wallet is funded,
 `GET /health/hsp` should report `healthy` and we can execute a full test
 payment through the Settlement Desk.
 
-## 5. Attribution check
+## 5. Contract deployment funding (Phase 6 prerequisite)
+
+A dedicated deployer key was generated locally (`.env.deploy.local`, gitignored):
+
+- Address: `0xc1263E7044dddc7799aFfb68f6b9A091DB987327`
+- Testnet HSK balance: 0 — needs faucet funding to deploy.
+
+Manual steps (cannot be automated — faucet requires browser verification):
+1. Open <https://faucet.hsk.xyz/faucet>, paste the address above, claim testnet HSK.
+2. Hackathon participants can also get test USDC via the
+   [DoraHacks hackathon token page](https://dorahacks.io/hackathon/hskchainindia/testnet-faucet-&-tokens).
+3. Run `npm run contract:deploy:testnet` — the runner broadcasts and writes
+   `contracts/deployments/hsk-testnet.json` (the deployment manifest).
+
+## 6. Attribution check
 
 Every poll result stores `attribution_verified`; reputation updates and
 settlement attestations only proceed when status = `payment-finalized` AND

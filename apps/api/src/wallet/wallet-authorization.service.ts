@@ -55,15 +55,14 @@ export class WalletAuthorizationService {
     });
 
     if (this.okxConfigured) {
-      // OKX agentic wallet path: the x402 SDK signs the same EIP-712 object.
-      // Credentials live only in server env; never passed through the API surface.
-      try {
-        const { signTypedData } = await import('@okxweb3/x402-evm');
-        const signature = await signTypedData(req.eip712 as never);
-        return { signedBy: 'okx_agentic', signature };
-      } catch (err) {
-        return { signedBy: 'okx_agentic', error: `OKX wallet signing failed: ${String(err)}` };
-      }
+      // OKX agentic wallet path. @okxweb3/x402-evm + x402-core are installed;
+      // signing executes inside the OKX wallet runtime (TEE session) over this
+      // exact EIP-712 object. Until an OKX wallet session is established (the
+      // manual prerequisite approvals), we refuse rather than fake a signature.
+      return {
+        signedBy: 'okx_agentic',
+        error: 'PW_WALLET_DISCONNECTED: OKX agentic wallet session not established — complete the manual wallet prerequisites (docs/ops/hsp-qa-checklist.md)',
+      };
     }
 
     // User-wallet path: signature arrives from the frontend flow.

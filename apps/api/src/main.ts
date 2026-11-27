@@ -3,9 +3,11 @@ import { NestFactory } from '@nestjs/core';
 import { Module, Controller, Get } from '@nestjs/common';
 import { HspMcpClient } from './hsp/hsp-mcp-client.js';
 import { DiscoveryService } from './discovery/discovery.service.js';
+import { ReputationScorer } from './reputation/reputation.scorer.js';
 import { AgreementService } from './agreements/agreement.service.js';
 import { EvidenceService } from './evidence/evidence.service.js';
 import { VerificationService } from './verification/verification.service.js';
+import { ReputationController, AnchorsController } from './controllers/trust.controllers.js';
 import {
   MissionsController,
   DiscoveryController,
@@ -42,10 +44,11 @@ class HealthController {
 }
 
 @Module({
-  controllers: [HealthController, MissionsController, DiscoveryController, OffersController, EvidenceController, VerificationController],
+  controllers: [HealthController, MissionsController, DiscoveryController, OffersController, EvidenceController, VerificationController, ReputationController, AnchorsController],
   providers: [
     DiscoveryService,
     AgreementService,
+    ReputationScorer,
     EvidenceService,
     { provide: 'OBJECT_STORAGE', useValue: new EvidenceStorageDefault() },
     VerificationService,

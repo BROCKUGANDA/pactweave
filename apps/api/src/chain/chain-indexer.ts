@@ -6,7 +6,7 @@
  *  - canonical state reconciled against actual chain data
  */
 
-import { PublicClient, Log, WebSocketLike } from 'viem';
+import { PublicClient, Log } from 'viem';
 
 export interface IndexedEvent {
   readonly contract: string;
@@ -49,7 +49,7 @@ export class ChainIndexer {
    * rewinding the checkpoint on unsupported block-hash changes.
    */
   async poll(abi: readonly unknown[]): Promise<IndexedEvent[]> {
-    const head = await this.retry(() => this.client.getBlockNumber());
+    const head: bigint = (await this.retry(() => this.client.getBlockNumber())) ?? 0n;
     const last = (await this.checkpoints.get(this.config.contractName)) ?? head;
     let from = last + 1n;
     if (from > head) return []; // nothing new
@@ -70,10 +70,10 @@ export class ChainIndexer {
       events.push({
         contract: this.config.contractName,
         event: String((log as unknown as { eventName?: string }).eventName ?? 'unknown'),
-        blockNumber: log.blockNumber,
+        blockNumber: log.blockNumber ?? 0n,
         txHash: String(log.transactionHash),
         args: (log as unknown as { args?: Record<string, unknown> }).args ?? {},
-        confirmations: headDepth >= 0 ? Number(head - log.blockNumber) : 0,
+        confirmations: headDepth >= 0 ? Number(head - (log.blockNumber ?? 0n)) : 0,
       });
       void receipt;
     }
