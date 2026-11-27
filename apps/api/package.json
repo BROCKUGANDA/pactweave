@@ -11,6 +11,8 @@
     "@nestjs/common": "^10.4.0",
     "@nestjs/core": "^10.4.0",
     "@nestjs/platform-express": "^10.4.0",
+    "@okxweb3/x402-core": "^0.1.0",
+    "@okxweb3/x402-evm": "^0.2.1",
     "@pactweave/shared": "*",
     "ioredis": "^5.4.0",
     "pg": "^8.12.0",
