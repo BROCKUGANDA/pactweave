@@ -70,8 +70,8 @@ export class PaymentPoller {
       finalized: cls.finalized,
       uncertain: cls.uncertain,
       userLabel: cls.userLabel,
-      txHash: result.txHash,
-      attributionVerified: result.attributionVerified,
+      ...(result.txHash !== undefined ? { txHash: result.txHash } : {}),
+      ...(result.attributionVerified !== undefined ? { attributionVerified: result.attributionVerified } : {}),
       raw: result.raw,
     };
   }

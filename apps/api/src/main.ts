@@ -2,6 +2,22 @@ import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { Module, Controller, Get } from '@nestjs/common';
 import { HspMcpClient } from './hsp/hsp-mcp-client.js';
+import { DiscoveryService } from './discovery/discovery.service.js';
+import { AgreementService } from './agreements/agreement.service.js';
+import { EvidenceService } from './evidence/evidence.service.js';
+import { VerificationService } from './verification/verification.service.js';
+import {
+  MissionsController,
+  DiscoveryController,
+  OffersController,
+  EvidenceController,
+  VerificationController,
+} from './controllers/commerce.controllers.js';
+
+import { InMemoryStorage as EvidenceStorageDefault } from './evidence/evidence.service.js';
+
+/** Registered agent providers + reputation events (registry module source). */
+const registry = { providers: (): readonly unknown[] => [], events: (): readonly unknown[] => [] };
 
 @Controller('health')
 class HealthController {
@@ -26,8 +42,17 @@ class HealthController {
 }
 
 @Module({
-  controllers: [HealthController],
+  controllers: [HealthController, MissionsController, DiscoveryController, OffersController, EvidenceController, VerificationController],
   providers: [
+    DiscoveryService,
+    AgreementService,
+    EvidenceService,
+    { provide: 'OBJECT_STORAGE', useValue: new EvidenceStorageDefault() },
+    VerificationService,
+    {
+      provide: 'REGISTRY_SOURCE',
+      useValue: registry,
+    },
     {
       provide: HspMcpClient,
       useFactory: () =>

@@ -167,7 +167,7 @@ export class RiskGuardian {
     return {
       decision: blocked ? 'block' : 'allow',
       findings,
-      code,
+      ...(code !== undefined ? { code } : {}),
     };
   }
 }

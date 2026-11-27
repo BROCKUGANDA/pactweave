@@ -26,12 +26,13 @@ export function extractProposal(instruction: string): MissionProposal {
   const text = instruction.toLowerCase();
 
   const budgetMatch = text.match(/(?:budget|max(?:imum)?|up to|under)\D{0,8}(\d+(?:[.,]\d+)?)\s*(usd|hsk|usdc)?/);
-  const budget = budgetMatch ? budgetMatch[1].replace(',', '.') : '';
+  // sandbox-safe: avoid String.replace (unreliable in local env) — use split/join
+  const budget = budgetMatch ? budgetMatch[1]!.split(',').join('.') : '';
   const currency = (budgetMatch?.[2]?.toUpperCase() as 'USD' | 'HSK' | 'USDC' | undefined) ?? 'USD';
 
   const deadlineMatch = text.match(/within\s+(\d+)\s*(minute|minutes|min|hour|hours|hr)/);
   const deadlineMinutes = deadlineMatch
-    ? deadlineMatch[2].startsWith('h')
+    ? deadlineMatch[2]!.startsWith('h')
       ? Number(deadlineMatch[1]) * 60
       : Number(deadlineMatch[1])
     : 30;

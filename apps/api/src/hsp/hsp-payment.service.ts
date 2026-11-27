@@ -142,10 +142,12 @@ export class HspPaymentService {
     });
     const parsed = HspMcpClient.parseToolJson(raw) as Record<string, unknown>;
     const status = String(parsed['status'] ?? 'unknown');
+    const txHash = parsed['tx_hash'] as string | undefined;
+    const attributionVerified = parsed['attribution_verified'] as boolean | undefined;
     return {
       status,
-      txHash: parsed['tx_hash'] as string | undefined,
-      attributionVerified: parsed['attribution_verified'] as boolean | undefined,
+      ...(txHash !== undefined ? { txHash } : {}),
+      ...(attributionVerified !== undefined ? { attributionVerified } : {}),
       raw: parsed,
     };
   }
