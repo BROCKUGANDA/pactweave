@@ -43,6 +43,8 @@ export class AnchoringWorker {
   private readonly walletClient: ReturnType<typeof createWalletClient>;
   private readonly publicClient: ReturnType<typeof createPublicClient>;
 
+  private readonly attestorPrivateKey: string | undefined;
+
   constructor(
     network: HskNetwork,
     testnetOnlyMode: boolean,
@@ -51,6 +53,10 @@ export class AnchoringWorker {
     private readonly entries: AnchorEntry[] = [],
   ) {
     assertNetworkAllowed(network, testnetOnlyMode); // fail closed
+    if (attestorPrivateKey !== undefined && !/^0x[0-9a-fA-F]{64}$/.test(attestorPrivateKey)) {
+      throw new Error('PW_INVALID_INPUT: attestor private key must be a 32-byte hex string');
+    }
+    this.attestorPrivateKey = attestorPrivateKey;
     const chain = HSK_CHAINS[network] as unknown as Chain;
     this.publicClient = createPublicClient({ chain, transport: http(chain.rpcUrls.default.http[0]) });
     this.walletClient = attestorPrivateKey
@@ -60,6 +66,10 @@ export class AnchoringWorker {
           account: attestorPrivateKey as `0x${string}` as unknown as Account,
         })
       : createWalletClient({ chain, transport: http(chain.rpcUrls.default.http[0]) });
+  }
+
+  get hasAttestorKey(): boolean {
+    return this.attestorPrivateKey !== undefined;
   }
 
   /** Enqueue an anchor; the record is stored pending until confirmed on-chain. */
@@ -82,6 +92,11 @@ export class AnchoringWorker {
    * key or RPC connectivity, entries remain pending — never silently "done".
    */
   async processOne(entry: AnchorEntry, write: (tx: { account: unknown; to: string }) => Promise<string>): Promise<AnchorEntry> {
+    if (!this.hasAttestorKey) {
+      entry.status = 'failed';
+      entry.error = 'PW_WALLET_DISCONNECTED: no attestor private key configured — anchoring refused';
+      return entry;
+    }
     try {
       const txHash = await write({ account: this.walletClient.account, to: this.bindings.agreementRegistry });
       entry.status = 'submitted';

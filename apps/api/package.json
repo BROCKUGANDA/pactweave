@@ -14,6 +14,8 @@
     "@okxweb3/x402-core": "^0.1.0",
     "@okxweb3/x402-evm": "^0.2.1",
     "@pactweave/shared": "*",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
     "ioredis": "^5.4.0",
     "pg": "^8.12.0",
     "pino": "^9.2.0",

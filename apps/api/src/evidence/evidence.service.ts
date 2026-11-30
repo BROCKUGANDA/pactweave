@@ -71,9 +71,19 @@ export class EvidenceService {
     };
   }
 
+  /** Exposes the storage adapter for verification (read-only). */
+  get storageAdapter(): ObjectStorageAdapter {
+    return this.storage;
+  }
+
+  /** Reads stored bytes, if present. */
+  async readStoredBytes(evidence: EvidenceObject): Promise<Uint8Array | undefined> {
+    return this.storage.get(evidence.storageUri);
+  }
+
   /** Re-reads stored bytes and verifies the hash matches the committed hash. */
   async verifyStoredHash(evidence: EvidenceObject): Promise<boolean> {
-    const bytes = await this.storage.get(evidence.storageUri);
+    const bytes = await this.readStoredBytes(evidence);
     if (!bytes) return false;
     return this.sha256(bytes) === evidence.contentHash;
   }

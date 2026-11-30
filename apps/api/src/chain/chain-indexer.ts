@@ -38,6 +38,9 @@ export interface IndexerConfig {
 }
 
 export class ChainIndexer {
+  /** In-memory record of the last block hash we advanced the checkpoint to. */
+  private lastCheckpointHash: string | undefined;
+
   constructor(
     private readonly client: PublicClient,
     private readonly config: IndexerConfig,
@@ -46,11 +49,28 @@ export class ChainIndexer {
 
   /**
    * Polls logs from the checkpoint to the safe head. Handles reorgs by
-   * rewinding the checkpoint on unsupported block-hash changes.
+   * rewinding the checkpoint when the previously indexed block hash changed.
+   * Only logs with enough confirmations are emitted.
    */
-  async poll(abi: readonly unknown[]): Promise<IndexedEvent[]> {
+  async poll(_abi: readonly unknown[]): Promise<IndexedEvent[]> {
     const head: bigint = (await this.retry(() => this.client.getBlockNumber())) ?? 0n;
-    const last = (await this.checkpoints.get(this.config.contractName)) ?? head;
+    let last = (await this.checkpoints.get(this.config.contractName)) ?? head;
+
+    // Reorg detection: if the block we previously advanced to changed, rewind.
+    if (this.lastCheckpointHash !== undefined && last > 0n) {
+      try {
+        const storedBlock = await this.retry(() => this.client.getBlock({ blockNumber: last }));
+        if (storedBlock?.hash !== undefined && storedBlock.hash !== this.lastCheckpointHash) {
+          const rewindTo = last - BigInt(this.config.maxBlockRange);
+          last = rewindTo > 0n ? rewindTo : 0n;
+          await this.checkpoints.set(this.config.contractName, last);
+          this.lastCheckpointHash = undefined;
+        }
+      } catch {
+        // RPC failure: keep checkpoint; next poll retries.
+      }
+    }
+
     let from = last + 1n;
     if (from > head) return []; // nothing new
 
@@ -59,26 +79,29 @@ export class ChainIndexer {
       this.client.getLogs({ address: this.config.contractAddress as `0x${string}`, fromBlock: from, toBlock: to }),
     );
 
-    // Reorg detection: a block we previously indexed was replaced.
-    const headBlock = await this.retry(() => this.client.getBlock({ blockNumber: head }));
-    const headDepth = Number(head - to);
     const events: IndexedEvent[] = [];
     for (const log of logs as unknown as Log[]) {
-      const receipt = await this.retry(() =>
-        this.client.getTransactionReceipt({ hash: log.transactionHash! }),
-      );
+      const blockNumber = log.blockNumber ?? 0n;
+      const confirmations = Number(head - blockNumber);
+      if (confirmations < this.config.confirmationsRequired) continue;
       events.push({
         contract: this.config.contractName,
         event: String((log as unknown as { eventName?: string }).eventName ?? 'unknown'),
-        blockNumber: log.blockNumber ?? 0n,
+        blockNumber,
         txHash: String(log.transactionHash),
         args: (log as unknown as { args?: Record<string, unknown> }).args ?? {},
-        confirmations: headDepth >= 0 ? Number(head - (log.blockNumber ?? 0n)) : 0,
+        confirmations: confirmations >= 0 ? confirmations : 0,
       });
-      void receipt;
+    }
+
+    // Record the hash of the block we advanced to, for future reorg detection.
+    try {
+      const toBlock = await this.retry(() => this.client.getBlock({ blockNumber: to }));
+      if (toBlock?.hash) this.lastCheckpointHash = toBlock.hash as string;
+    } catch {
+      // best effort
     }
     await this.checkpoints.set(this.config.contractName, to);
-    void headBlock;
     return events;
   }
 

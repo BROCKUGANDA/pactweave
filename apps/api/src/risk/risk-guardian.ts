@@ -67,8 +67,11 @@ export const DEFAULT_RULES: readonly PolicyRule[] = [
     kind: 'recipient_allowlist',
     failClosed: true,
     evaluate: (ctx) => {
-      if (ctx.recipientAllowlist === undefined || ctx.recipientAllowlist.length === 0) {
-        return { passed: true, detail: 'no allowlist configured' };
+      if (ctx.recipientAllowlist === undefined) {
+        return { passed: true, detail: 'no allowlist configured (permissive by design)' };
+      }
+      if (ctx.recipientAllowlist.length === 0) {
+        return { passed: false, detail: 'recipient allowlist explicitly empty — misconfiguration, fail closed' };
       }
       if (ctx.recipient === undefined) {
         return { passed: false, detail: 'recipient missing' };

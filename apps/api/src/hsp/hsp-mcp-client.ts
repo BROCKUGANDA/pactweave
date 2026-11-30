@@ -192,6 +192,14 @@ export class HspMcpClient {
     const content = (result as { content?: { type: string; text?: string }[] })?.content;
     const text = content?.find((c) => c.type === 'text')?.text;
     if (text === undefined) throw new HspToolCallError('parse', 'tool result contained no JSON text block', result);
-    return JSON.parse(text);
+    // Guard against oversized payloads (DoS) before parsing.
+    if (text.length > 1_000_000) throw new HspToolCallError('parse', 'tool result JSON exceeds 1MB safety limit', result);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch (err) {
+      throw new HspToolCallError('parse', `tool result was not valid JSON: ${String(err)}`, result);
+    }
+    return parsed;
   }
 }

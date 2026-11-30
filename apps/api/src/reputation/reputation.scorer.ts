@@ -113,14 +113,24 @@ export class ReputationScorer {
 
     // history span check on transaction_history
     if (txEvents.length > 0) {
-      const times = txEvents.map((e) => Date.parse(e.createdAt)).sort((a, b) => a - b);
-      const span = times[times.length - 1]! - times[0]!;
-      if (span < this.policy.minHistorySpanMs) {
-        flags.push(`history_span_warning: transaction history spans ${span}ms < required ${this.policy.minHistorySpanMs}ms`);
+      const times = txEvents.map((e) => Date.parse(e.createdAt));
+      if (times.some((t) => Number.isNaN(t))) {
+        flags.push('history_span_warning: unparseable createdAt on transaction event — treated as zero span');
         const tx = breakdown.find((b) => b.dimension === 'transaction_history');
         if (tx) {
           total -= tx.weightedScore;
           tx.weightedScore = 0;
+        }
+      } else {
+        times.sort((a, b) => a - b);
+        const span = times[times.length - 1]! - times[0]!;
+        if (span < this.policy.minHistorySpanMs) {
+          flags.push(`history_span_warning: transaction history spans ${span}ms < required ${this.policy.minHistorySpanMs}ms`);
+          const tx = breakdown.find((b) => b.dimension === 'transaction_history');
+          if (tx) {
+            total -= tx.weightedScore;
+            tx.weightedScore = 0;
+          }
         }
       }
     }

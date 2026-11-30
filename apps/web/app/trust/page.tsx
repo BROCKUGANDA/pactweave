@@ -13,7 +13,8 @@ export default function TrustGraph() {
 
   useEffect(() => {
     const api = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
-    fetch(`${api}/reputation/agents/demo-provider`).then((r) => (r.ok ? r.json() : Promise.reject())).then(setScore).catch(() => setScore(null));
+    const agentId = process.env.NEXT_PUBLIC_DEMO_AGENT_ID ?? 'demo-provider';
+    fetch(`${api}/reputation/agents/${encodeURIComponent(agentId)}`).then((r) => (r.ok ? r.json() : Promise.reject())).then(setScore).catch(() => setScore(null));
     fetch(`${api}/anchors`).then((r) => (r.ok ? r.json() : Promise.reject())).then(setAnchors).catch(() => setAnchors(null));
   }, []);
 

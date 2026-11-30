@@ -30,7 +30,7 @@ export interface HspPaymentStatusMeta {
 }
 
 export const HSP_PAYMENT_STATUS_META: Record<HspPaymentStatus, HspPaymentStatusMeta> = {
-  'payment-submitted': { terminal: false, finalConfirmation: false, recoverable: true, userLabel: 'Submitted', band: 'progressing' },
+  'payment-submitted': { terminal: false, finalConfirmation: false, recoverable: true, userLabel: 'Submitted', band: 'uncertain' },
   'payment-verified': { terminal: false, finalConfirmation: false, recoverable: true, userLabel: 'Verified', band: 'progressing' },
   'payment-processing': { terminal: false, finalConfirmation: false, recoverable: true, userLabel: 'Processing', band: 'progressing' },
   'payment-included': { terminal: false, finalConfirmation: false, recoverable: true, userLabel: 'Included in block', band: 'progressing' },

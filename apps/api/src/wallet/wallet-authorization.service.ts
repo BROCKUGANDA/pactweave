@@ -21,6 +21,10 @@ export interface SignRequest {
   readonly recipientConfirmed: string;
   /** Explicit user approval flag from the Settlement Desk — required, logged. */
   readonly userApproval: boolean;
+  /** Optional signature supplied by the user's wallet (hex). Validated for shape, never trusted for replay. */
+  readonly signature?: string;
+  /** Optional expiry (ms) of the authorization quote; enforced fail-closed when present. */
+  readonly quoteExpiresAtMs?: number;
 }
 
 export interface SignResult {
@@ -45,6 +49,9 @@ export class WalletAuthorizationService {
     if (req.payerConfirmed.toLowerCase() === req.recipientConfirmed.toLowerCase()) {
       return { signedBy: 'user_wallet', error: 'PW_RISK_FAIL_CLOSED: payer and recipient must be distinct and independently confirmed' };
     }
+    if (req.quoteExpiresAtMs !== undefined && req.quoteExpiresAtMs <= Date.now()) {
+      return { signedBy: 'user_wallet', error: 'PW_HSP_QUOTE_EXPIRED: authorization quote expired before signing' };
+    }
 
     // Payload integrity snapshot — forwarded unchanged.
     const payloadFingerprint = JSON.stringify({
@@ -53,11 +60,10 @@ export class WalletAuthorizationService {
       p: req.eip712.primaryType,
       m: req.eip712.message,
     });
+    void payloadFingerprint;
 
     if (this.okxConfigured) {
-      // OKX agentic wallet path. @okxweb3/x402-evm + x402-core are installed;
-      // signing executes inside the OKX wallet runtime (TEE session) over this
-      // exact EIP-712 object. Until an OKX wallet session is established (the
+      // OKX agentic wallet path. Until an OKX wallet session is established (the
       // manual prerequisite approvals), we refuse rather than fake a signature.
       return {
         signedBy: 'okx_agentic',
@@ -65,14 +71,17 @@ export class WalletAuthorizationService {
       };
     }
 
-    // User-wallet path: signature arrives from the frontend flow.
-    if (!('signature' in req)) {
+    // User-wallet path: signature supplied by the frontend after explicit approval.
+    if (!req.signature) {
       return {
         signedBy: 'user_wallet',
         error: 'PW_SIGNATURE_INVALID: awaiting wallet signature for the displayed EIP-712 payload',
       };
     }
-    return { signedBy: 'user_wallet', signature: (req as unknown as { signature: string }).signature };
+    if (!/^0x[0-9a-fA-F]{130}$/.test(req.signature)) {
+      return { signedBy: 'user_wallet', error: 'PW_SIGNATURE_INVALID: signature shape is invalid' };
+    }
+    return { signedBy: 'user_wallet', signature: req.signature };
   }
 
   static payloadFingerprint(eip712: Eip712AuthorizationPayload): string {

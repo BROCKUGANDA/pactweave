@@ -47,12 +47,14 @@ export class VerificationService {
 
     const checks: { name: 'deliverables_exist' | 'hash_match' | 'criteria_satisfied' | 'content_safe' | 'scope_within_agreement'; passed: boolean; detail: string }[] = [];
 
-    // 1. deliverables exist
-    const bytes = await this.evidenceService.verifyStoredHash(ctx.evidence);
-    checks.push({ name: 'deliverables_exist', passed: bytes, detail: bytes ? 'stored bytes retrievable' : 'stored bytes not retrievable' });
+    // 1. deliverables exist (bytes retrievable)
+    const storedBytes = await this.evidenceService.readStoredBytes(ctx.evidence);
+    const bytesRetrievable = storedBytes !== undefined;
+    checks.push({ name: 'deliverables_exist', passed: bytesRetrievable, detail: bytesRetrievable ? 'stored bytes retrievable' : 'stored bytes not retrievable' });
 
     // 2. hash match
-    checks.push({ name: 'hash_match', passed: bytes, detail: `committed ${ctx.evidence.contentHash.slice(0, 16)}…` });
+    const hashMatches = bytesRetrievable && this.evidenceService.sha256(storedBytes!) === ctx.evidence.contentHash;
+    checks.push({ name: 'hash_match', passed: hashMatches, detail: `committed ${ctx.evidence.contentHash.slice(0, 16)}…` });
 
     // 3. acceptance criteria
     const allCriteria = ctx.agreement.acceptanceCriteria;
@@ -65,8 +67,8 @@ export class VerificationService {
 
     // 4. prohibited content scan
     let prohibited: string[] = [];
-    if (bytes) {
-      const stored = await this.evidenceService['storage'].get(ctx.evidence.storageUri);
+    if (bytesRetrievable) {
+      const stored = storedBytes;
       if (stored) {
         const text = new TextDecoder().decode(stored);
         prohibited = PROHIBITED_PATTERNS.filter((p) => p.re.test(text)).map((p) => p.name);

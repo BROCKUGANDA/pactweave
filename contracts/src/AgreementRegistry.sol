@@ -34,6 +34,8 @@ contract AgreementRegistry is ProtocolGovernance {
     }
 
     mapping(bytes32 => Agreement) private _agreements; // key: agreementId (bytes32)
+    // versioned content-hash history: agreementId => version => contentHash (immutable per version)
+    mapping(bytes32 => mapping(uint32 => bytes32)) public contentHashByVersion;
     // duplicate prevention: a given content hash can only be accepted once
     mapping(bytes32 => bytes32) public agreementIdOfContentHash;
 
@@ -73,6 +75,7 @@ contract AgreementRegistry is ProtocolGovernance {
             expiresAt: expiresAt,
             status: AgreementStatus.Accepted
         });
+        contentHashByVersion[agreementId][version] = contentHash;
         agreementIdOfContentHash[contentHash] = agreementId;
 
         emit AgreementRecorded(agreementId, contentHash, requester, provider, version, expiresAt);
@@ -91,7 +94,11 @@ contract AgreementRegistry is ProtocolGovernance {
         if (newContentHash == bytes32(0)) revert ZeroBytes();
         if (agreementIdOfContentHash[newContentHash] != bytes32(0)) revert ContentHashAlreadyRecorded();
         if (block.timestamp > a.expiresAt) revert AgreementExpired();
+        if (contentHashByVersion[agreementId][newVersion] != bytes32(0)) revert ContentHashAlreadyRecorded();
 
+        // Retain the prior version's content hash immutably before advancing.
+        contentHashByVersion[agreementId][a.version] = a.contentHash;
+        contentHashByVersion[agreementId][newVersion] = newContentHash;
         a.contentHash = newContentHash;
         a.version = newVersion;
         agreementIdOfContentHash[newContentHash] = agreementId;
@@ -124,6 +131,10 @@ contract AgreementRegistry is ProtocolGovernance {
 
     function getAgreement(bytes32 agreementId) external view returns (Agreement memory) {
         return _requireAgreement(agreementId);
+    }
+
+    function getContentHashByVersion(bytes32 agreementId, uint32 version) external view returns (bytes32) {
+        return contentHashByVersion[agreementId][version];
     }
 
     function _requireAgreement(bytes32 agreementId) private view returns (Agreement storage) {

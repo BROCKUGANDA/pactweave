@@ -6,6 +6,7 @@
  */
 
 import { AgreementVersion } from '@pactweave/shared';
+import { createHash } from 'node:crypto';
 
 /** Canonical JSON: recursively sorted object keys, stable serialization. */
 export function canonicalJson(value: unknown): string {
@@ -17,8 +18,6 @@ export function canonicalJson(value: unknown): string {
 }
 
 export function contentHash(content: unknown): string {
-  // Node-compatible SHA-256 via Web Crypto? Use node:crypto synchronously.
-  const { createHash } = require('node:crypto') as typeof import('node:crypto');
   return createHash('sha256').update(canonicalJson(content)).digest('hex');
 }
 
